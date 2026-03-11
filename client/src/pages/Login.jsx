@@ -34,7 +34,6 @@ function Login({ adminMode = false }) {
     } finally {
       setLoading(false);
     }
-    }
   };
 
   const panelHighlights = adminMode
