@@ -12,9 +12,16 @@ const userSchema = new mongoose.Schema({
 
   role: {
     type: String,
-    enum: ["user", "admin"],
+    enum: ["user", "admin", "organizer"],
     default: "user"
-  }
+  },
+
+  favoriteTemples: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Temple"
+  }]
+}, {
+  timestamps: true
 });
 
 module.exports = mongoose.model("User", userSchema);

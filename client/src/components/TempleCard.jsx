@@ -5,16 +5,34 @@ function TempleCard({ temple }) {
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
 
+  // Prevent crash if temple is undefined
+  if (!temple) {
+    return null;
+  }
+
   const handleBooking = () => {
     navigate("/booking", {
-      state: { temple: temple.name }
+      state: {
+        temple: temple?.name || "",
+        templeId: temple?._id || "",
+      }
     });
+  };
+
+  const handleDetailsPage = () => {
+    if (temple?._id) {
+      navigate(`/temple/${temple._id}`);
+    }
   };
 
   const getGoogleMapsUrl = (location, name) => {
     const destination = encodeURIComponent(`${name}, ${location}`);
     return `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
   };
+
+  const imageUrl = temple && temple.image
+    ? `http://localhost:5000${temple.image}`
+    : "https://via.placeholder.com/320x220";
 
   return (
     <>
@@ -29,49 +47,51 @@ function TempleCard({ temple }) {
         }}
       >
         <img
-          src={`http://localhost:5000${temple.image}`}
-          alt={temple.name}
+          src={imageUrl}
+          alt={temple?.name || "Temple"}
           className="temple-img mb-3"
-          style={{ width: 320, height: 220, objectFit: "cover", borderRadius: 12 }}
+          style={{
+            width: 320,
+            height: 220,
+            objectFit: "cover",
+            borderRadius: 12
+          }}
         />
 
-        <h5 className="fw-bold mb-1" style={{ color: "#222" }}>
-          {temple.name}
-        </h5>
+        <h5 className="fw-bold mb-1">{temple?.name}</h5>
 
-        <div className="mb-2 text-muted">📍 {temple.location}</div>
+        <div className="mb-2 text-muted">📍 {temple?.location}</div>
 
         <div className="mb-2">
-          <b>Open:</b> {temple.openTime || "6:00 AM"} &nbsp;
-          <b>Close:</b> {temple.closeTime || "8:00 PM"}
+          <b>Open:</b> {temple?.openTime || "6:00 AM"} &nbsp;
+          <b>Close:</b> {temple?.closeTime || "8:00 PM"}
         </div>
 
         <div className="mb-2">
           <b>Normal Darshan:</b>{" "}
-          {temple.normalCost === 0 || temple.normalCost === undefined
-            ? "Free"
-            : `₹${temple.normalCost}`}
+          {temple?.normalCost ? `₹${temple.normalCost}` : "Free"}
         </div>
 
         <div className="mb-2">
           <b>VIP Darshan:</b>{" "}
-          {temple.vipCost === 0 || temple.vipCost === undefined
-            ? "Free"
-            : `₹${temple.vipCost}`}
+          {temple?.vipCost ? `₹${temple.vipCost}` : "Free"}
         </div>
 
         <div className="d-flex justify-content-center gap-2 mt-2">
           <button className="btn btn-warning" onClick={handleBooking}>
             Book Darshan
           </button>
+
           <button
             className="btn btn-outline-primary"
-            onClick={() => setShowModal(true)}
+            onClick={handleDetailsPage}
           >
             View Details
           </button>
         </div>
       </div>
+
+      {/* ---------------- MODAL ---------------- */}
 
       {showModal && (
         <div
@@ -82,18 +102,18 @@ function TempleCard({ temple }) {
             <div className="modal-content">
 
               <div className="modal-header">
-                <h5 className="modal-title">{temple.name} - Details</h5>
+<h5 className="modal-title">{temple?.name || "Temple"} - Details</h5>
                 <button
-                  type="button"
                   className="btn-close"
                   onClick={() => setShowModal(false)}
                 ></button>
               </div>
 
               <div className="modal-body">
+
                 <img
-                  src={`http://localhost:5000${temple.image}`}
-                  alt={temple.name}
+                  src={imageUrl}
+                  alt={temple?.name}
                   style={{
                     width: "100%",
                     borderRadius: 16,
@@ -101,36 +121,39 @@ function TempleCard({ temple }) {
                   }}
                 />
 
-                <p><b>Location:</b> {temple.location}</p>
-                <p><b>Open Time:</b> {temple.openTime || "6:00 AM"}</p>
-                <p><b>Close Time:</b> {temple.closeTime || "8:00 PM"}</p>
+                <p><b>Location:</b> {temple?.location}</p>
+                <p><b>Open Time:</b> {temple?.openTime || "6:00 AM"}</p>
+                <p><b>Close Time:</b> {temple?.closeTime || "8:00 PM"}</p>
 
                 <p>
                   <b>Normal Darshan:</b>{" "}
-                  {temple.normalCost === 0 || temple.normalCost === undefined
-                    ? "Free"
-                    : `₹${temple.normalCost}`}
+                  {temple?.normalCost ? `₹${temple.normalCost}` : "Free"}
                 </p>
 
                 <p>
                   <b>VIP Darshan:</b>{" "}
-                  {temple.vipCost === 0 || temple.vipCost === undefined
-                    ? "Free"
-                    : `₹${temple.vipCost}`}
+                  {temple?.vipCost ? `₹${temple.vipCost}` : "Free"}
                 </p>
 
-                <p><b>Description:</b> {getTempleDescription(temple.name)}</p>
+                <p>
+                  <b>Description:</b>{" "}
+                  {getTempleDescription(temple?.name)}
+                </p>
 
                 <button
                   className="btn btn-outline-success mt-2"
                   onClick={() =>
-                    window.open(getGoogleMapsUrl(temple.location, temple.name), "_blank")
+                    window.open(
+                      getGoogleMapsUrl(temple?.location, temple?.name),
+                      "_blank"
+                    )
                   }
                 >
                   View Location & Directions
                 </button>
 
                 <FuelCostCalculator />
+
               </div>
 
               <div className="modal-footer">
@@ -151,46 +174,62 @@ function TempleCard({ temple }) {
 }
 
 function getTempleDescription(name) {
+
+  if (!name) return "Temple information not available.";
+
   switch (name) {
     case "Tirupati Balaji":
-      return `The Sri Venkateswara Swami Temple, also known as Tirumala Temple or Tirupati Balaji, is a Hindu temple in Tirumala, Andhra Pradesh. Dedicated to Lord Venkateswara (a form of Vishnu), it is one of the world's richest temples and a major pilgrimage site. The temple is famous for its Dravidian architecture, daily rituals, and the annual Brahmotsavam festival. Free Sarva Darshan is available, with special paid darshan options for quicker access. The temple attracts millions of devotees every year, and the experience of standing in the sanctum is considered highly auspicious.`;
+      return "Famous temple of Lord Venkateswara located in Tirumala.";
+
     case "Kashi Vishwanath":
-      return `Kashi Vishwanath Temple, located in Varanasi, Uttar Pradesh, is one of the twelve Jyotirlingas dedicated to Lord Shiva. The temple stands on the banks of the Ganges and is a major center of Hindu faith. It has a rich history of destruction and reconstruction, with the current structure built in 1780 by Ahilyabai Holkar. Pilgrims believe a visit here leads to moksha (liberation). The temple is surrounded by a bustling corridor and is a must-visit for spiritual seekers.`;
+      return "One of the twelve Jyotirlingas dedicated to Lord Shiva.";
+
     case "Vaishno Devi":
-      return `Vaishno Devi Temple, near Katra in Jammu & Kashmir, is a sacred cave temple dedicated to Goddess Vaishno Devi, a manifestation of the Mother Goddess. Pilgrims trek to the shrine in the Trikuta Mountains to seek blessings. The temple is one of India's most visited pilgrimage sites, especially during Navaratri. The journey to the cave is considered spiritually uplifting, and the temple is open to all devotees year-round.`;
+      return "Sacred cave temple of Goddess Vaishno Devi.";
+
     case "Somnath Temple":
-      return `Somnath Temple, in Gujarat, is the first of the twelve Jyotirlinga shrines of Shiva. It has been destroyed and rebuilt several times in history. The current temple, built in the Chalukya style, stands as a symbol of resilience and faith. The temple is located on the Arabian Sea coast and is a major pilgrimage and tourist destination.`;
+      return "First Jyotirlinga of Lord Shiva located in Gujarat.";
+
     case "Golden Temple":
-      return `The Golden Temple (Harmandir Sahib) in Amritsar, Punjab, is the holiest shrine of Sikhism. Known for its gold-plated sanctum and surrounding Amrit Sarovar, it welcomes people of all faiths. The temple complex offers free meals (langar) to thousands daily. The spiritual ambiance and the beauty of the temple make it a unique experience for visitors.`;
+      return "Harmandir Sahib in Amritsar, holiest shrine of Sikhism.";
+
     case "Jagannath Temple":
-      return `Jagannath Temple, in Puri, Odisha, is dedicated to Lord Jagannath (a form of Krishna). It is famous for the annual Rath Yatra festival, where the deities are taken out in grand chariots. The temple is a major pilgrimage site and part of the Char Dham. The rituals and traditions of the temple are unique and attract devotees from all over the world.`;
+      return "Famous temple in Puri known for Rath Yatra.";
+
     case "Kedarnath Temple":
-      return `Kedarnath Temple, in Uttarakhand, is one of the holiest Shiva temples and part of the Char Dham Yatra. Located in the Himalayas, it is accessible by a trek or helicopter. The temple is open only during summer months due to extreme weather. The natural beauty and spiritual energy of the place make it a revered destination.`;
+      return "Himalayan temple dedicated to Lord Shiva.";
+
     case "Badrinath Temple":
-      return `Badrinath Temple, in Uttarakhand, is dedicated to Lord Vishnu and is part of the Char Dham and Chota Char Dham pilgrimages. The temple is located between the Nar and Narayana mountain ranges. The temple is open for six months a year and is visited by thousands of devotees seeking blessings and spiritual solace.`;
+      return "Char Dham temple dedicated to Lord Vishnu.";
+
     case "Dwarkadhish Temple":
-      return `Dwarkadhish Temple, in Gujarat, is dedicated to Lord Krishna. It is one of the Char Dham pilgrimage sites and is known for its grand architecture and religious significance. The temple is located on the banks of the Gomti river and is a major center of Krishna worship in India.`;
+      return "Temple of Lord Krishna in Dwarka.";
+
     default:
-      return "A famous temple in India. For more details, visit the official site or Wikipedia.";
+      return "A famous temple in India.";
   }
 }
 
 function FuelCostCalculator() {
-  const [distance, setDistance] = useState(0);
+
+  const [distance, setDistance] = useState("");
+
   const mileage = 15;
   const petrolRate = 100;
 
   const fuel = distance / mileage;
-  const cost = (fuel * petrolRate).toFixed(0);
+  const cost = Math.round(fuel * petrolRate);
 
   return (
     <div className="mt-3 p-2 border rounded bg-light">
+
       <b>Estimate Fuel Cost</b>
 
       <input
         type="number"
         placeholder="Distance (km)"
         className="form-control mt-2"
+        value={distance}
         onChange={(e) => setDistance(e.target.value)}
       />
 
@@ -199,6 +238,7 @@ function FuelCostCalculator() {
           Estimated Fuel Cost: <b>₹{cost}</b>
         </p>
       )}
+
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import AdminNavbar from "./components/AdminNavbar";
@@ -7,6 +7,7 @@ import AdminNavbar from "./components/AdminNavbar";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import AccessDenied from "./pages/AccessDenied";
 import TempleList from "./pages/TempleList";
 import TempleDetails from "./pages/TempleDetails";
 import BookingPage from "./pages/BookingPage";
@@ -21,16 +22,17 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import MyTemple from "./pages/admin/MyTemple";
 import Donations from "./pages/admin/Donations";
 import Bookings from "./pages/admin/Bookings";
+import UserAccess from "./pages/admin/UserAccess";
 
-function App() {
-
+function AppShell() {
   const role = localStorage.getItem("role");
+  const location = useLocation();
+  const hideHeaderRoutes = ["/login", "/register", "/admin/login"];
+  const shouldHideHeader = hideHeaderRoutes.includes(location.pathname);
 
   return (
-    <BrowserRouter>
-
-      {/* Dynamic Navbar */}
-      {role === "admin" ? <AdminNavbar /> : <Navbar />}
+    <>
+      {!shouldHideHeader && (role === "admin" ? <AdminNavbar /> : <Navbar />)}
 
       <Routes>
 
@@ -45,9 +47,11 @@ function App() {
         />
 
         <Route path="/home" element={<Home />} />
+        <Route path="/access-denied" element={<AccessDenied />} />
 
         {/* Auth */}
         <Route path="/login" element={<Login />} />
+        <Route path="/admin/login" element={<Login adminMode />} />
         <Route path="/register" element={<Register />} />
 
         {/* Public Pages */}
@@ -124,8 +128,24 @@ function App() {
           }
         />
 
-      </Routes>
+        <Route
+          path="/admin/users"
+          element={
+            <AdminRoute>
+              <UserAccess />
+            </AdminRoute>
+          }
+        />
 
+      </Routes>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppShell />
     </BrowserRouter>
   );
 }

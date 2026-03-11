@@ -1,6 +1,8 @@
 const Booking = require("../models/Booking");
 const Donation = require("../models/Donation");
 const Temple = require("../models/Temple");
+const Review = require("../models/Review");
+const AuditLog = require("../models/AuditLog");
 
 exports.getDashboard = async (req, res) => {
   try {
@@ -37,14 +39,32 @@ exports.getDashboard = async (req, res) => {
 exports.getAdminStats = async (req, res) => {
   try {
 
-    const temples = await Temple.countDocuments();
-    const bookings = await Booking.countDocuments();
-    const donations = await Donation.countDocuments();
+    const [temples, bookings, donations, reviews, totalRevenue, auditLogs, topTemples] = await Promise.all([
+      Temple.countDocuments(),
+      Booking.countDocuments(),
+      Donation.countDocuments({ paymentStatus: "paid" }),
+      Review.countDocuments(),
+      Donation.aggregate([
+        { $match: { paymentStatus: "paid" } },
+        { $group: { _id: null, total: { $sum: "$amount" } } }
+      ]),
+      AuditLog.countDocuments(),
+      Booking.aggregate([
+        { $match: { status: { $ne: "cancelled" } } },
+        { $group: { _id: "$templeName", bookings: { $sum: 1 } } },
+        { $sort: { bookings: -1 } },
+        { $limit: 5 }
+      ])
+    ]);
 
     res.json({
       temples,
       bookings,
-      donations
+      donations,
+      reviews,
+      auditLogs,
+      totalRevenue: totalRevenue[0]?.total || 0,
+      topTemples,
     });
 
   } catch (error) {

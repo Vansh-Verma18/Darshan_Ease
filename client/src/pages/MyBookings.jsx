@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import API from "../services/api";
 import { QRCodeCanvas } from "qrcode.react";
 
 function MyBookings() {
+  const navigate = useNavigate();
   const [bookings, setBookings] = useState([]);
   const [donations, setDonations] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -20,17 +23,50 @@ function MyBookings() {
         });
 
         setBookings(bookingRes.data);
-        setDonations(donationRes.data);
+        setDonations(donationRes.data.donations || donationRes.data || []);
 
       } catch (error) {
         console.log(error);
+
+        if (error.response?.status === 401) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("username");
+          localStorage.removeItem("role");
+          navigate("/login");
+          return;
+        }
+
+        setError(error.response?.data?.message || "Failed to load your bookings.");
       } finally {
         // loading state removed
       }
     };
 
     fetchData();
-  }, []);
+  }, [navigate]);
+
+  const cancelBooking = async (bookingId) => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const response = await API.patch(
+        `/bookings/${bookingId}/cancel`,
+        {},
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      setBookings((prev) =>
+        prev.map((booking) =>
+          booking._id === bookingId ? response.data.booking : booking
+        )
+      );
+    } catch (err) {
+      console.log(err);
+      setError(err.response?.data?.message || "Failed to cancel booking.");
+    }
+  };
 
 
 
@@ -38,7 +74,11 @@ function MyBookings() {
     <div className="container mt-4">
       <h2>My Bookings</h2>
 
-      {bookings.length === 0 ? (
+      {error && (
+        <div className="alert alert-danger">{error}</div>
+      )}
+
+      {!error && bookings.length === 0 ? (
         <div className="alert alert-info">
           No bookings found.
         </div>
@@ -67,10 +107,28 @@ function MyBookings() {
                   🎫 Darshan Ticket
                 </h4>
 
-                <p><strong>Temple:</strong> {booking.temple}</p>
-                <p><strong>Date:</strong> {booking.date}</p>
+                <p><strong>Temple:</strong> {booking.templeName}</p>
+                <p><strong>Location:</strong> {booking.templeLocation || "Not available"}</p>
+                <p><strong>Date:</strong> {new Date(booking.date).toLocaleDateString()}</p>
                 <p><strong>Slot:</strong> {booking.slot}</p>
                 <p><strong>Booking ID:</strong> {booking._id}</p>
+                <p><strong>Ticket Code:</strong> {booking.ticketCode}</p>
+                <p>
+                  <strong>Status:</strong>{" "}
+                  <span className={`badge ${booking.status === "cancelled" ? "bg-danger" : "bg-success"}`}>
+                    {booking.status}
+                  </span>
+                </p>
+                <p><strong>Devotees:</strong> {booking.devoteeDetails?.length || 0}</p>
+
+                {booking.status !== "cancelled" && (
+                  <button
+                    className="btn btn-outline-danger mt-2"
+                    onClick={() => cancelBooking(booking._id)}
+                  >
+                    Cancel Booking
+                  </button>
+                )}
               </div>
 
             </div>

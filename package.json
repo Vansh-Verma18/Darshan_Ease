@@ -3,6 +3,9 @@
     "chart.js": "^4.5.1",
     "mongoose": "^9.2.3",
     "qrcode.react": "^4.2.0",
-    "react-chartjs-2": "^5.3.1"
+    "react-chartjs-2": "^5.3.1",
+    "react-dropzone": "^15.0.0",
+    "react-slick": "^0.31.0",
+    "slick-carousel": "^1.8.1"
   }
 }

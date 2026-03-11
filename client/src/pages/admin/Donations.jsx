@@ -12,7 +12,7 @@ function Donations() {
   }
 })
       .then(res => {
-        setDonations(res.data);
+        setDonations(res.data.donations || []);
       })
       .catch(err => console.error("Error fetching donations:", err));
   }, []);

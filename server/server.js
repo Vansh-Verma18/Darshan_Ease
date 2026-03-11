@@ -32,6 +32,7 @@ const templeRoutes = require("./routes/templeRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
 const donationRoutes = require("./routes/donationRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const favoriteRoutes = require("./routes/favoriteRoutes");
 
 /* NEW DASHBOARD ROUTE */
 const dashboardRoutes = require("./routes/dashboardRoutes");
@@ -41,6 +42,7 @@ app.use("/api/temples", templeRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/donations", donationRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/favorites", favoriteRoutes);
 
 /* REGISTER DASHBOARD API */
 app.use("/api/dashboard", dashboardRoutes);

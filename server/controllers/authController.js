@@ -8,7 +8,13 @@ exports.registerUser = async (req, res) => {
 
   try {
 
-    const { name, email, password, role } = req.body;
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        message: "Name, email, and password are required"
+      });
+    }
 
     // check existing user
     const existingUser = await User.findOne({ email });
@@ -27,12 +33,17 @@ exports.registerUser = async (req, res) => {
       name,
       email,
       password: hashedPassword,
-      role: role || 'user'
+      role: "user"
     });
 
     res.status(201).json({
       message: "User Registered Successfully",
-      user
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      }
     });
 
   } catch (error) {
@@ -49,48 +60,55 @@ exports.registerUser = async (req, res) => {
 
 /* ========= LOGIN ========= */
 
+const authenticateUser = async ({ email, password, requiredRole }) => {
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    return { status: 400, body: { message: "User not found" } };
+  }
+
+  const isMatch = await bcrypt.compare(password, user.password);
+
+  if (!isMatch) {
+    return { status: 400, body: { message: "Invalid Password" } };
+  }
+
+  if (requiredRole && user.role !== requiredRole) {
+    return {
+      status: 403,
+      body: { message: "You do not have permission to access the admin portal" }
+    };
+  }
+
+  const token = jwt.sign(
+    { id: user._id, role: user.role },
+    process.env.JWT_SECRET || "secret",
+    { expiresIn: "1d" }
+  );
+
+  return {
+    status: 200,
+    body: {
+      message: "Login Successful",
+      token,
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    }
+  };
+};
+
 exports.loginUser = async (req, res) => {
 
   try {
 
     const { email, password } = req.body;
+    const result = await authenticateUser({ email, password });
 
-    const user = await User.findOne({ email });
-
-    if (!user) {
-      return res.status(400).json({
-        message: "User not found"
-      });
-    }
-
-    const isMatch = await bcrypt.compare(
-      password,
-      user.password
-    );
-
-    if (!isMatch) {
-      return res.status(400).json({
-        message: "Invalid Password"
-      });
-    }
-
-
-    const token = jwt.sign(
-      { id: user._id, role: user.role },
-      process.env.JWT_SECRET || "secret",
-      { expiresIn: "1d" }
-    );
-
-    res.json({
-      message: "Login Successful",
-      token,
-      user: {
-         _id: user._id,
-         name: user.name,
-         email: user.email,
-         role: user.role
-        }
-      });
+    res.status(result.status).json(result.body);
 
   } catch (error) {
 
@@ -98,6 +116,31 @@ exports.loginUser = async (req, res) => {
 
     res.status(500).json({
       message: "Login Error"
+    });
+
+  }
+
+};
+
+exports.loginAdminUser = async (req, res) => {
+
+  try {
+
+    const { email, password } = req.body;
+    const result = await authenticateUser({
+      email,
+      password,
+      requiredRole: "admin"
+    });
+
+    res.status(result.status).json(result.body);
+
+  } catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      message: "Admin Login Error"
     });
 
   }

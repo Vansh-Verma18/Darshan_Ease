@@ -14,6 +14,10 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/admin/dashboard" />;
   }
 
+  if (role !== "user" && role !== "organizer") {
+    return <Navigate to="/login" />;
+  }
+
   return children;
 }
 

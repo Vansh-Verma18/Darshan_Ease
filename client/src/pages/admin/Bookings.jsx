@@ -32,16 +32,24 @@ function Bookings() {
           <th>Temple</th>
           <th>Slot</th>
           <th>Date</th>
+          <th>Status</th>
+          <th>Devotees</th>
         </tr>
       </thead>
 
       <tbody>
   {bookings.map((booking) => (
     <tr key={booking._id}>
-      <td>{booking.user?.name || "Unknown User"}</td>
-      <td>{booking.temple}</td>
+      <td>{booking.user?.name || booking.user}</td>
+      <td>{booking.templeName || booking.temple}</td>
       <td>{booking.slot}</td>
       <td>{new Date(booking.date).toLocaleDateString()}</td>
+      <td>
+        <span className={`badge ${booking.status === "cancelled" ? "bg-danger" : "bg-success"}`}>
+          {booking.status}
+        </span>
+      </td>
+      <td>{booking.devoteeDetails?.length || 0}</td>
     </tr>
   ))}
 </tbody>

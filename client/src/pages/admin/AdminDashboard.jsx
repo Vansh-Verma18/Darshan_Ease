@@ -1,7 +1,7 @@
 import { Bar } from "react-chartjs-2";
 import "chart.js/auto";
 import { useEffect, useState } from "react";
-import axios from "axios";
+import API from "../../services/api";
 import {
   Chart as ChartJS,
   BarElement,
@@ -20,42 +20,74 @@ ChartJS.register(
 );
 
 function AdminDashboard() {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [stats, setStats] = useState({
     temples: 0,
     bookings: 0,
-    donations: 0
+    donations: 0,
+    reviews: 0,
+    auditLogs: 0,
+    totalRevenue: 0,
+    topTemples: []
   });
 
   useEffect(() => {
-    axios.get("http://localhost:5000/api/dashboard/stats")
-    .then((res) => {
-      setStats(res.data);
-    })
-    .catch((err) => {
-      console.error("Error fetching dashboard stats:", err);
-    });
+    async function fetchStats() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const res = await API.get("/dashboard/stats");
+        setStats(res.data);
+      } catch (err) {
+        console.error("Error fetching dashboard stats:", err);
+        setError("Unable to load live dashboard stats right now.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchStats();
   }, []);
 
   const data = {
-  labels: ["Temples", "Bookings", "Donations"],
+  labels: ["Temples", "Bookings", "Donations", "Reviews", "Audit Logs"],
   datasets: [
     {
       label: "Total",
       data: [
         stats.temples,
         stats.bookings,
-        stats.donations
+        stats.donations,
+        stats.reviews,
+        stats.auditLogs
       ],
-      backgroundColor: ["#17a2b8", "#28a745", "#ffc107"]
+      backgroundColor: ["#17a2b8", "#28a745", "#ffc107", "#f97316", "#6366f1"]
     }
   ]
 };
+
+  if (loading) {
+    return (
+      <div className="container mt-4">
+        <h2 className="mb-4">Dashboard</h2>
+        <div className="alert alert-info shadow-sm border-0">
+          Loading dashboard analytics...
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container mt-4">
 
       <h2 className="mb-4">Dashboard</h2>
+
+      {error ? (
+        <div className="alert alert-warning shadow-sm border-0">{error}</div>
+      ) : null}
 
       {/* Stats Cards */}
       <div className="row mb-4">
@@ -87,6 +119,33 @@ function AdminDashboard() {
           </div>
         </div>
 
+        <div className="col-md-4 mt-3">
+          <div className="card text-center shadow border-0 bg-light">
+            <div className="card-body">
+              <h5>Total Revenue</h5>
+              <h3>₹{stats.totalRevenue}</h3>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-md-4 mt-3">
+          <div className="card text-center shadow border-0 bg-light">
+            <div className="card-body">
+              <h5>Reviews</h5>
+              <h3>{stats.reviews}</h3>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-md-4 mt-3">
+          <div className="card text-center shadow border-0 bg-light">
+            <div className="card-body">
+              <h5>Audit Logs</h5>
+              <h3>{stats.auditLogs}</h3>
+            </div>
+          </div>
+        </div>
+
       </div>
 
       {/* Graph */}
@@ -112,6 +171,22 @@ function AdminDashboard() {
   }}
 />
 </div>
+
+      <div className="card p-3 shadow mt-4">
+        <h4 className="mb-3">Top Temples By Booking</h4>
+        {stats.topTemples?.length ? (
+          <ul className="list-group list-group-flush">
+            {stats.topTemples.map((temple) => (
+              <li key={temple._id} className="list-group-item d-flex justify-content-between align-items-center">
+                <span>{temple._id || "Unknown Temple"}</span>
+                <span className="badge bg-primary rounded-pill">{temple.bookings}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mb-0 text-muted">No booking analytics yet.</p>
+        )}
+      </div>
 
     </div>
   );

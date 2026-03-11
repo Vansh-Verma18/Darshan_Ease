@@ -1,96 +1,31 @@
-// const express = require("express");
-
-// const router = express.Router();
-
-// const { getTemples } =
-// require("../controllers/templeController");
-
-
-// router.get("/",getTemples);
-
-// module.exports = router;
 const express = require("express");
 const router = express.Router();
 
 const {
   getTemples,
+  getTempleById,
   addTemple,
   updateTemple,
   deleteTemple
 } = require("../controllers/templeController");
+const { protect, authorizeRoles } = require("../middleware/authMiddleware");
+const { getTempleReviews, addOrUpdateReview } = require("../controllers/reviewController");
+const { toggleFavoriteTemple } = require("../controllers/favoriteController");
 
+/* GET ALL TEMPLES */
 router.get("/", getTemples);
-router.post("/", addTemple);
-router.put("/:id", updateTemple);
-router.delete("/:id", deleteTemple);
+router.get("/:id", getTempleById);
+router.get("/:id/reviews", getTempleReviews);
+router.post("/:id/reviews", protect, addOrUpdateReview);
+router.patch("/:id/favorite", protect, toggleFavoriteTemple);
 
+/* ADD TEMPLE */
+router.post("/", protect, authorizeRoles("admin"), addTemple);
 
+/* UPDATE TEMPLE */
+router.put("/:id", protect, authorizeRoles("admin"), updateTemple);
 
-// router.get("/", (req, res) => {
-
-//   res.json([
-//     {
-//       id: 1,
-//       name: "Tirupati Balaji",
-//       location: "Andhra Pradesh",
-//       image: "/images/tirupati.jpg"
-//     },
-//     {
-//       id: 2,
-//       name: "Kashi Vishwanath",
-//       location: "Varanasi",
-//       image: "/images/kashi.jpg"
-//     },
-//     {
-//       id: 3,
-//       name: "Vaishno Devi",
-//       location: "Jammu & Kashmir",
-//       image: "/images/vaishnodevi.jpg"
-//     },
-//     {
-//       id: 4,
-//       name: "Somnath Temple",
-//       location: "Gujarat",
-//       image: "/images/Somanath.jpg"
-//     },
-//     {
-//       id: 5,
-//       name: "Golden Temple",
-//       location: "Punjab",
-//       image: "/images/goldentemple.jpg"
-//     },
-//     {
-//       id: 6,
-//       name: "Jagannath Temple",
-//       location: "Odisha",
-//       image: "/images/jagannath.jpg"
-//     },
-//     {
-//       id: 7,
-//       name: "Kedarnath Temple",
-//       location: "Uttarakhand",
-//       image: "/images/kedarnath.jpg"
-//     },
-//     {
-//       id: 8,
-//       name: "Badrinath Temple",
-//       location: "Uttarakhand",
-//       image: "/images/badrinath.jpg"
-//     },
-//     {
-//       id: 9,
-//       name: "Dwarkadhish Temple",
-//       location: "Gujarat",
-//       image: "/images/Dwarkadish.jpg"
-//     },
-//     {
-//       id: 10,
-//       name: "Tirumala Temple",
-//       location: "Andhra Pradesh",
-//       image: "/images/tirumala.jpg"
-//     }
-//   ]);
-
-// });
+/* DELETE TEMPLE */
+router.delete("/:id", protect, authorizeRoles("admin"), deleteTemple);
 
 module.exports = router;
